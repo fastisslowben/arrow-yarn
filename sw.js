@@ -1,4 +1,4 @@
-const VERSION='5aea4e40147c';
+const VERSION='ee83e7a8d867';
 const FILES=["home.webp?v=5a0806d183ae","collectibles.webp?v=bf1b5e967831","fredoka.woff2?v=e449a8d6ae39","meadow.mp3?v=0aa7f2cd77fc","index.html","icon-180.png","icon-192.png","icon-512.png","Fredoka-OFL.txt","manifest.webmanifest"];
 const base=self.registration.scope;
 const prefix='arrow-yarn:'+new URL(base).pathname+':';

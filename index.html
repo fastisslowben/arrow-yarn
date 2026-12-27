@@ -48,9 +48,15 @@ b,h1,h2,p,strong,em,span,small{font-style:normal;font-weight:700;margin:0}
 .cta b,.tool span,.levelId b,.top h1,.caption,.controls nav b,.ribbon b{paint-order:stroke fill;-webkit-text-stroke:.105em var(--ink);text-shadow:0 .085em 0 var(--ink)}
 .cta b{font-size:41em;line-height:1.22;white-space:nowrap;--ink:var(--outline)}
 .cta i{width:52em;height:52em}
-#start{width:478em;height:129em;border-radius:69em;gap:22em;border-width:6em;--outline:#12552f;box-shadow:inset 0 8em 0 #fffffdad,inset 0 -7em 0 #32991455,0 10em var(--foot),0 16em var(--outline),0 21em 0 #005f4a52,0 23em 24em #104a4a49;animation:enter .46s .09s backwards;overflow:hidden}
-#start b{font-size:56em;--ink:#175523;letter-spacing:.006em}
-#start.long b{font-size:45em}
+.modes{display:flex;width:100%;padding:0 29em;gap:22em;align-items:center}
+#classic{width:273em;height:116em;border-radius:62em;gap:9em;border-width:5em;--hi:#8bfcff;--mid:#37c4ff;--lo:#1681ee;--outline:#123f89;--foot:#165ac5;animation:enter .46s .14s backwards;box-shadow:inset 0 7em 0 #fffffdad,inset 0 -6em 0 #11279322,0 9em var(--foot),0 14em var(--outline),0 19em #005f4a52,0 20em 20em #104a4a49}
+#classic b{font-size:43em}
+#classic i{width:53em;height:53em}
+#start{width:367em;height:124em;border-radius:69em;gap:14em;border-width:6em;--outline:#12552f;box-shadow:inset 0 8em 0 #fffffdad,inset 0 -7em 0 #32991455,0 10em var(--foot),0 16em var(--outline),0 21em 0 #005f4a52,0 23em 24em #104a4a49;animation:enter .46s .09s backwards;overflow:hidden}
+#start b{font-size:52em;--ink:#175523;letter-spacing:.006em}
+#start.long b{font-size:35em}
+#start.long{gap:7em}
+#start.long i{width:41em}
 #start i{height:62em;width:55em}
 #start:after{content:"";position:absolute;inset:0;background:linear-gradient(112deg,#fff0 35%,#ffffff47 44%,#ffffff25 47%,#fff0 54%);background-size:260% 100%;animation:sheen 4.9s infinite;z-index:-1}
 .controls nav{display:flex;width:100%;align-items:center;justify-content:space-around;position:relative;padding:0 36em}
@@ -68,6 +74,14 @@ header button,footer button{pointer-events:auto}
 .circle:before{width:19%;top:10%;left:18%;transform:rotate(-24deg)}
 .circle i{width:48em;height:48em}
 header .circle{margin-bottom:5em}
+#classicLevels{height:76em;gap:9em;padding:0 20em 0 14em;border-radius:39em;background:#091b43bf;box-shadow:inset 0 4em 2em #0516389c,0 2em #6ca7d563}
+#classicLevels i{height:53em;width:53em}
+#classicLevels b{font-size:28em;color:#e1f5ff}
+.classic .levelId{width:258em}
+.classic .levelId b{font-size:34em}
+.clearedMark,.victoryTick{display:block;width:45em;height:45em;background:linear-gradient(#b0f556,#44c236);border:3em solid #17813d;box-shadow:0 4em #115525,inset 0 4em #ffffff7f;border-radius:50%;padding:6em}
+.card i.clearedMark{position:absolute;right:12em;top:10em;z-index:1}
+.victoryTick{width:128em;height:128em;border-width:6em;padding:19em;animation:enter .36s .14s backwards}
 #playHome i{width:56em;height:56em}
 .levelId{width:242em;display:flex;align-items:center;flex-direction:column;gap:7em}
 .levelId b{font-size:38em;line-height:1.19;white-space:nowrap}
@@ -211,7 +225,10 @@ footer{position:absolute;bottom:0;left:0;width:100%;display:flex;justify-content
     <button class="gear" id="settings"><i data-icon="gear"></i></button>
   </div>
   <div class="controls">
-    <button id="start" class="cta green"><i data-sym="go"></i><b></b></button>
+    <div class="modes">
+      <button id="start" class="cta green"><i data-sym="go"></i><b></b></button>
+      <button id="classic" class="cta cyan"><i data-sym="arrow"></i><b></b></button>
+    </div>
     <nav>
       <button id="levels"><i data-icon="levels"></i><b></b></button>
       <button id="daily"><i data-icon="daily"></i><b></b><em class="notice"></em></button>
@@ -234,6 +251,7 @@ footer{position:absolute;bottom:0;left:0;width:100%;display:flex;justify-content
   <header>
     <button id="playHome" class="circle cyan"><i data-icon="home"></i></button>
     <div class="levelId"><b id="stage"></b><div class="bar"><div id="progress"></div></div></div>
+    <button id="classicLevels" hidden><i data-icon="levels"></i><b></b></button>
     <div id="hearts" role="img"></div>
     <button id="pause" class="circle cyan"><i data-sym="pause"></i></button>
   </header>
@@ -1135,8 +1153,10 @@ function makeLevel([name,data,order], index) {
 }
 const levels=ASK.map(makeLevel);
 
-function newState(level) {
-  const state={level,gone:new Set(),red:new Set(),lives:3,log:[],bins:[],wait:Array(7).fill(null),next:0,outcome:''};
+function newState(level,classic=false) {
+  const state={level,classic,gone:new Set(),red:new Set(),lives:classic?null:3,log:[],bins:[],wait:[],next:0,outcome:''};
+  if(classic)return state;
+  state.wait=Array(7).fill(null);
   for(let i=0;i<4;i++) state.bins.push(drawBin(state));
   return state;
 }
@@ -1162,6 +1182,14 @@ function playTurn(s,id) {
   const arrow=s.level.arrows[id];
   if(s.outcome||!arrow||s.gone.has(id)) return null;
   const hit=obstruction(s,arrow);
+  if(s.classic){
+    // Only a successful exit changes the board or its undo history.
+    if(hit)return {hit};
+    s.gone.add(id);
+    s.log.push(id);
+    if(s.gone.size===s.level.arrows.length)s.outcome='win';
+    return {escape:true};
+  }
   s.log.push(id);
   if(hit) {
     s.red.add(id);
@@ -1204,8 +1232,8 @@ function playTurn(s,id) {
   }
   return {moves};
 }
-function restore(level,log=[]) {
-  const s=newState(level);
+function restore(level,log=[],classic=false) {
+  const s=newState(level,classic);
   for (const id of log) {
     if(!Number.isInteger(id)||!playTurn(s,id)) break;
   }
@@ -1215,6 +1243,7 @@ function suggest(s) {
   // Prefer a color on the table. Resolve ties by the level's solution order.
   const free=s.level.solution.filter(id=>!s.gone.has(id)&&!obstruction(s,s.level.arrows[id]));
   if(s.level.index===0 && !s.gone.size) return 17;
+  if(s.classic)return free[0];
   return free.find(id=>pickBin(s,s.level.arrows[id].color)>=0)??free[0];
 }
 
@@ -1563,7 +1592,8 @@ const smooth=t=>t*t*(3-2*t);
 const TAU=Math.PI*2;
 const BOX_X=[113,277,440,604], POCKET=[[-25,-19],[25,-19],[0,26]];
 // Keep the rack, the cloth and the touch bounds in the same logical units.
-const rackY=202, slotY=342, clothTop=400, clothBottom=171;
+const rackY=202, slotY=342, clothBottom=171;
+let clothTop=400;
 const waitX=i=>117+i*81;
 const seatXY=(i,k)=>[BOX_X[i]+POCKET[k][0],rackY+POCKET[k][1]];
 let reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1575,8 +1605,9 @@ let boardIntro=-Infinity, boardDots;
 let busyTo=0, endTime=Infinity, guideTime=Infinity, toastTime=0;
 function placeBoard() {
   const {xmin,xmax,ymin,ymax,arrows}=game.level;
+  clothTop=game.classic?117:400;
   cy=(clothTop+H-clothBottom)/2;
-  step=Math.min(592/Math.max(1,xmax-xmin),(H-clothTop-clothBottom-72)/Math.max(1,ymax-ymin));
+  step=Math.min((game.classic?614:592)/Math.max(1,xmax-xmin),(H-clothTop-clothBottom-72)/Math.max(1,ymax-ymin));
   ox=360-step*(xmax+xmin)/2; oy=cy-step*(ymax+ymin)/2;
   paths=arrows.map(a=>a.points.map(([x,y])=>[ox+step*x,oy+step*y]));
   boardDots=new Path2D();
@@ -1793,6 +1824,19 @@ function animateTurn(result,id){
     if(game.outcome)endTime=until+260;
     return;
   }
+  if(result.escape){
+    // Run the tail past the edge along the final segment, without turning toward a rack.
+    const p=paths[id], [x,y]=p.at(-1);
+    const body=measure(p).length;
+    const edge=a.dx?(a.dx>0?720-x:x):(a.dy>0?H-clothBottom-y:y-clothTop);
+    const travel=edge+body+step;
+    const line=measure([...p,[x+a.dx*travel,y+a.dy*travel]]);
+    const at=time+(reduced?85:clamp(travel/2.2,165,560));
+    flights.push({line,body,at,start:time,winding:0,id,color});
+    busyTo=Math.max(busyTo,at);
+    if(game.outcome)endTime=busyTo+75;
+    return;
+  }
   for(const move of result.moves) {
     const bin=displays.find(d=>d.serial===move.serial);
     let at;
@@ -1833,8 +1877,10 @@ function wind(t) {
 // The embossed frame is static. Rasterize once per device size to keep all
 // the gradients and stitch details out of the animation hot path.
 const boardShell=document.createElement('canvas');
+let cachedTop;
 function paintShell(){
-  if(boardShell.width===canvas.width&&boardShell.height===canvas.height)return;
+  if(boardShell.width===canvas.width&&boardShell.height===canvas.height&&cachedTop===clothTop)return;
+  cachedTop=clothTop;
   boardShell.width=canvas.width;boardShell.height=canvas.height;
   const c=boardShell.getContext('2d');
   c.scale(pixel,pixel);
@@ -1855,23 +1901,26 @@ function paintShell(){
   c.fillStyle='#142951';c.fillRect(0,0,721,H+1);
   c.fillStyle=grad(0,H,'#142951','#243e78','#1e376d','#1a3465','#142951');
   c.fillRect(0,0,721,H+1);
-  // Padded rack with a molded channel for the seven spare spools.
-  round(14,120,692,272,43,'#081b40');
-  round(14,113,692,271,43,grad(113,271,'#4e7dc9','#3257a3','#233f7f'),'#152e5d',3);
-  round(17,115,686,266,41,null,grad(115,266,'#89b5f3','#5c85cb','#3b619f'),3);
-  for(const x of BOX_X){
-    round(x-74,128,148,172,45,grad(128,172,'#182d69','#294e92','#132d64'),'#6797dc',2.3);
-    round(x-68,133,136,163,42,null,'#122758',3);
-    round(x-33,202,66,20,9,'#18357380','#3a5ba3',1.5);
-  }
-  round(67,310,586,63,32,grad(310,63,'#0c214e','#203f79'),'#5477b9',2.4);
-  for(let i=0;i<7;i++){
-    const x=waitX(i);
-    c.beginPath();c.ellipse(x,slotY+2,31,29,0,0,TAU);
-    c.fillStyle='#0a2350';c.fill();
-    Trays.hole(c,x,slotY,26.5);
-    c.beginPath();c.ellipse(x,slotY-.5,21.9,19.75,0,0,TAU);
-    c.fillStyle=grad(slotY-20,39,'#798ebe','#bdcff0','#dceaf9');c.fill();
+  if(!game.classic)paintRack();
+  function paintRack(){
+    // Padded rack with a molded channel for the seven spare spools.
+    round(14,120,692,272,43,'#081b40');
+    round(14,113,692,271,43,grad(113,271,'#4e7dc9','#3257a3','#233f7f'),'#152e5d',3);
+    round(17,115,686,266,41,null,grad(115,266,'#89b5f3','#5c85cb','#3b619f'),3);
+    for(const x of BOX_X){
+      round(x-74,128,148,172,45,grad(128,172,'#182d69','#294e92','#132d64'),'#6797dc',2.3);
+      round(x-68,133,136,163,42,null,'#122758',3);
+      round(x-33,202,66,20,9,'#18357380','#3a5ba3',1.5);
+    }
+    round(67,310,586,63,32,grad(310,63,'#0c214e','#203f79'),'#5477b9',2.4);
+    for(let i=0;i<7;i++){
+      const x=waitX(i);
+      c.beginPath();c.ellipse(x,slotY+2,31,29,0,0,TAU);
+      c.fillStyle='#0a2350';c.fill();
+      Trays.hole(c,x,slotY,26.5);
+      c.beginPath();c.ellipse(x,slotY-.5,21.9,19.75,0,0,TAU);
+      c.fillStyle=grad(slotY-20,39,'#798ebe','#bdcff0','#dceaf9');c.fill();
+    }
   }
   // The darker border and short dashes keep the visual texture off the lines.
   const top=clothTop;
@@ -2011,7 +2060,7 @@ function drawBoard(){
         (1-clamp((time-strike.hit)/(strike.until-strike.hit)))**2;
       path=section(strike.line,strike.dist*dx,strike.body+strike.dist*dx);
     }
-    const bad=game.red.has(a.id)&&(!strike||time>=strike.hit);
+    const bad=game.classic?strike&&time>=strike.hit:game.red.has(a.id)&&(!strike||time>=strike.hit);
     const color=flash?'#fff':bad?'#ff4059':COLORS[a.color];
     const [x,y]=path.at(-1);
     if(selected){
@@ -2033,15 +2082,16 @@ function drawBoard(){
   for(const e of effects)if(e.kind==='hit')spark(e);
   ctx.restore();
   ctx.save();
-  ctx.beginPath();ctx.rect(16,enlarged?clothTop+7:rackY+48,688,H-clothBottom-(enlarged?clothTop+7:rackY+48));ctx.clip();
+  const flightTop=game.classic||enlarged?clothTop+7:rackY+48;
+  ctx.beginPath();ctx.rect(16,flightTop,688,H-clothBottom-flightTop);ctx.clip();
   ctx.translate(360+camera.x,cy+camera.y);ctx.scale(camera.z,camera.z);ctx.translate(-360,-cy);
   for(const f of flights){
     const d=f.line.length-f.body;
     const head=d*clamp((time-f.start)/(f.at-f.start));
-    const tail=head+f.body*clamp((time-f.at)/f.winding);
+    const tail=f.winding?head+f.body*clamp((time-f.at)/f.winding):head;
     const p=section(f.line,tail,f.body+head);
     drawArrow(ctx,p,step,f.color,time<f.at);
-    if(!reduced&&p.length){
+    if(!game.classic&&!reduced&&p.length){
       const [x,y]=p[0];
       const phase=(time-f.start)*.018;
       shine(x,y,step*(.236+.06*Math.sin(phase)),'#fffadc',4,phase*.35);
@@ -2053,23 +2103,29 @@ function drawBoard(){
     }
   }
   ctx.restore();
-  renderBins();
+  if(!game.classic)renderBins();
   for(const e of effects)if(e.kind==='full')spark(e);
 }
 
 const STORE='yarn-escape:v1';
-function readSave(){
+const CLASSIC_STORE='arrow-classic:v1';
+function readSave(key){
   try {
-    const record=JSON.parse(localStorage.getItem(STORE));
+    const record=JSON.parse(localStorage.getItem(key));
     return record&&typeof record==='object'&&!Array.isArray(record)?record:{};
   }catch{return {};}
 }
-const save=readSave();
+const save=readSave(STORE), classicSave=readSave(CLASSIC_STORE);
+for(const key of ['logs','cleared']){
+  if(!classicSave[key]||typeof classicSave[key]!=='object'||Array.isArray(classicSave[key]))classicSave[key]={};
+}
+if(!Number.isInteger(classicSave.current)||!levels[classicSave.current])classicSave.current=0;
 for(const key of ['logs','cleared','stars','seen','dates']){
   if(!save[key]||typeof save[key]!=='object'||Array.isArray(save[key]))save[key]={};
 }
 for(const level of levels){
   const i=level.index;
+  if(!Array.isArray(classicSave.logs[i]))classicSave.logs[i]=[];
   if(!Array.isArray(save.logs[i]))save.logs[i]=[];
   if(save.cleared[i]&&!save.stars[i]){
     const old=restore(level,save.logs[i]);
@@ -2102,6 +2158,13 @@ function store(){
 let activeDay=null, firstWin=false;
 function writeSave(){
   const i=game.level.index;
+  if(game.classic){
+    classicSave.current=i;
+    classicSave.logs[i]=game.log;
+    if(game.outcome==='win')classicSave.cleared[i]=true;
+    try{localStorage.setItem(CLASSIC_STORE,JSON.stringify(classicSave));}catch{}
+    return;
+  }
   if(activeDay!==null) {
     save.daily={day:activeDay,log:game.log};
     if(game.outcome==='win')save.dates[activeDay]=Math.max(game.lives,save.dates[activeDay]||0);
@@ -2167,6 +2230,8 @@ const shapes={
   back:'<path d="M56 18 23 50l33 32M25 50h58"/>',
   help:'<path d="M29 33C29 7 75 6 72 32C70 46 50 44 50 59M50 81v1"/>',
   pause:'<path stroke-width="22" d="M28 22v56M72 22v56"/>',
+  arrow:'<path d="M12 83H36V34H81M62 12L86 34 62 56" stroke="#154490" stroke-width="25"/><path d="M12 83H36V34H81M62 12L86 34 62 56" stroke-width="15"/>',
+  tick:'<path d="M17 54L39 75 84 26"/>',
   go:'<path fill="white" stroke="#196833" stroke-width="7" d="M15 17Q15 3 30 10L86 43Q96 50 86 57L30 90Q15 97 15 83Z"/>'
 };
 function sym(k){return '<svg viewBox="0 0 100 100" fill="none" stroke="white" stroke-linecap="round" stroke-linejoin="round" stroke-width="16">'+shapes[k]+'</svg>';}
@@ -2178,6 +2243,8 @@ const label=(id,txt)=>$(id).setAttribute('aria-label',txt);
 function localize(){
   document.documentElement.lang=save.lang==='zh'?'zh-CN':'en';
   document.title=t('箭头绕线 · Yarn Pop!','Yarn Pop! – Arrow Puzzle');
+  $('classic').querySelector('b').textContent=t('经典版','Classic');
+  $('classicLevels').querySelector('b').textContent=t('选关','Levels');
   $('levels').querySelector('b').textContent=t('关卡','Levels');
   $('daily').querySelector('b').textContent=t('每日挑战','Daily');
   $('collection').querySelector('b').textContent=t('收藏册','Collection');
@@ -2185,7 +2252,6 @@ function localize(){
   $('closet').querySelector('h1').textContent=t('玩偶收藏册','My collection');
   $('hint').lastElementChild.textContent=t('提示','Hint');
   $('undo').lastElementChild.textContent=t('撤回','Undo');
-  label('board',t('点击箭头或线身抽出毛线','Tap an arrow or thread to pull it free'));
   label('settings',t('设置','Settings'));
   label('pause',t('暂停','Pause'));label('playHome',t('回到首页','Home'));
   label('help',t('玩法说明','How to play'));
@@ -2222,10 +2288,18 @@ function fit(){
   limitCamera();dirty=true;
 }
 function updateUI(){
-  $('stage').textContent=activeDay==null?levelLabel(game.level.index):t('每日挑战','Daily');
+  const i=game.level.index;
+  $('hearts').hidden=game.classic;
+  $('classicLevels').hidden=!game.classic;
+  $('classicLevels').disabled=!!game.outcome;
+  $('play').classList.toggle('classic',game.classic);
+  label('board',game.classic?t('点击箭头或线身，移除所有箭头','Tap any part of an arrow to clear it'):t('点击箭头或线身抽出毛线','Tap an arrow or thread to pull it free'));
+  $('stage').textContent=game.classic?t('经典 · '+levelLabel(i),'Classic · '+(i+1)):activeDay==null?levelLabel(i):t('每日挑战','Daily');
   $('progress').style.width=100*game.gone.size/game.level.arrows.length+'%';
-  label('hearts',t('剩余 '+game.lives+' 颗心',game.lives+' hearts left'));
-  [...$('hearts').children].forEach((e,i)=>e.classList.toggle('lost',i>=game.lives));
+  if(!game.classic){
+    label('hearts',t('剩余 '+game.lives+' 颗心',game.lives+' hearts left'));
+    [...$('hearts').children].forEach((e,i)=>e.classList.toggle('lost',i>=game.lives));
+  }
   $('undo').disabled=!game.log.length||!!game.outcome;
   $('hint').disabled=!!game.outcome;
   $('zoom').disabled=!!game.outcome;
@@ -2238,40 +2312,41 @@ function openPage(next){
   $('dialog').replaceChildren();$('confetti').hidden=true;
   mix();dirty=true;
 }
-function loadLevel(index,log=[],keepCamera=false,day=null){
+function loadLevel(index,log=[],keepCamera=false,day=null,classic=false){
   silence(); activeDay=day;
-  game=restore(day===null?levels[index]:dailyLevel(day),log);
+  game=restore(day===null?levels[index]:dailyLevel(day),log,classic);
   zoomTween=null;
   if(!keepCamera)camera={z:1,x:0,y:0};
   settled();placeBoard();limitCamera();
   $('toast').hidden=true;
   $('guide').setAttribute('hidden','');
-  guideTime=(!reduced&&!save.taught&&!game.log.length&&index===0&&day===null)?time+1350:Infinity;
+  guideTime=(!classic&&!reduced&&!save.taught&&!game.log.length&&index===0&&day===null)?time+1350:Infinity;
   updateUI();writeSave();openPage('play');
   if(!keepCamera)enterBoard();
-  if(!save.holdTip&&!game.outcome&&game.level.arrows.length>=60){
+  if(!classic&&!save.holdTip&&!game.outcome&&game.level.arrows.length>=60){
     toast(t('长按预览出路，松手取消','Hold to preview. Release to cancel.'));
     toastTime=time+2450;save.holdTip=true;store();
   }
   if(game.outcome)showResult();
 }
-function choose(index){
-  const log=save.logs[index];
-  const s=restore(levels[index],log);
-  loadLevel(index,s.outcome?[]:log);
+function choose(index,classic=false){
+  const log=(classic?classicSave:save).logs[index];
+  const s=restore(levels[index],log,classic);
+  loadLevel(index,s.outcome?[]:log,false,null,classic);
 }
-function nextNormal(){
-  let n=save.current;
-  const old=restore(levels[n],save.logs[n]);
+function nextLevel(classic=false){
+  const progress=classic?classicSave:save;
+  let n=progress.current;
+  const old=restore(levels[n],progress.logs[n],classic);
   if(old.outcome==='win'){
     const candidates=Array.from({length:levels.length},(_,i)=>(n+1+i)%levels.length);
-    n=candidates.find(k=>!save.cleared[k])??0;
+    n=candidates.find(k=>!progress.cleared[k])??0;
   }
   return n;
 }
 function home(){
-  silence();localize();
-  const n=nextNormal(),s=restore(levels[n],save.logs[n]);
+  silence();activeDay=null;localize();
+  const n=nextLevel(),s=restore(levels[n],save.logs[n]);
   const resume=s.log.length&&!s.outcome;
   $('start').lastElementChild.textContent=resume?t('继续 · '+levelLabel(n),'Resume · '+(n+1)):levelLabel(n);
   $('start').classList.toggle('long',!!resume);
@@ -2281,22 +2356,22 @@ function home(){
   $('collection').querySelector('.notice').hidden=!levels.some(l=>save.cleared[l.index]&&!save.seen[l.index]);
   openPage('home');
 }
-function replay(){loadLevel(game.level.index,[],false,activeDay);}
+function replay(){loadLevel(game.level.index,[],false,activeDay,game.classic);}
 function undo(){
-  if(game.log.length)loadLevel(game.level.index,game.log.slice(0,-1),true,activeDay);
+  if(game.log.length)loadLevel(game.level.index,game.log.slice(0,-1),true,activeDay,game.classic);
 }
 function toast(msg){
   $('toast').firstChild.textContent=msg;
   $('toast').hidden=false;toastTime=time+1450;
 }
-function teach(){guideTime=Infinity;save.taught=true;$('guide').setAttribute('hidden','');}
+function teach(){guideTime=Infinity;if(!game.classic)save.taught=true;$('guide').setAttribute('hidden','');}
 function showHint(){
   if(game.outcome)return;
   teach();
   const id=suggest(game);
   if(id==null)return;
   const pos=project(paths[id].at(-1));
-  if(pos[0]<44||pos[0]>676||pos[1]<420||pos[1]>H-190)zoomTo(camera.z,...pos,true);
+  if(pos[0]<44||pos[0]>676||pos[1]<clothTop+20||pos[1]>H-clothBottom-19)zoomTo(camera.z,...pos,true);
   hint={id,until:time+3350};dirty=true;
 }
 function press(id){
@@ -2309,11 +2384,12 @@ function press(id){
   animateTurn(result,id);
   if(result.hit){
     vibrate([32,35,36]);
+    if(game.classic)return;
     $('hearts').classList.remove('hurt');void $('hearts').offsetWidth;$('hearts').classList.add('hurt');
     if(game.lives===2)toast(t('前方有阻挡，先抽走挡路的线','Clear the blocking thread first'));
   }else{
     vibrate(game.outcome==='win'?[25,45,35]:11);
-    if(result.moves[0].wait!=null&&!save.waitTip){
+    if(!game.classic&&result.moves[0].wait!=null&&!save.waitTip){
       toast(t('先暂存，等同色盒子出现','Waiting for a matching box'));save.waitTip=true;
     }
   }
@@ -2326,33 +2402,37 @@ function magnify(){
   else zoomTo(1.9);
 }
 
-let filter='all', dialogBack=null;
+let classicGallery=false, dialogBack=null;
 function button(id,fn){
   $(id).onclick=()=>{unlock();fn();sound('tap');};
 }
-function menu(view='all'){
-  silence();filter=view;
+function menu(view='all',classic=false){
+  silence();classicGallery=classic;activeDay=null;
+  const progress=classic?classicSave:save;
+  const currentIndex=nextLevel(classic);
   openPage('gallery');
-  const filters=[['all',t('全部','All')],['new',t('新增 9 关','New (9)')],['cleared',t('已完成','Cleared')]];
+  $('gallery').querySelector('h1').textContent=classic?t('经典版选关','Classic levels'):t('选择关卡','Levels');
+  $('filters').hidden=classic;
+  const filters=classic?[]:[['all',t('全部','All')],['new',t('新增 9 关','New (9)')],['cleared',t('已完成','Cleared')]];
   $('filters').innerHTML=filters.map(([v,label])=>`<button id="filter-${v}" aria-pressed="${v===view}"><b>${label}</b></button>`).join('');
   for(const [key] of filters)button('filter-'+key,()=>menu(key));
   const grid=$('grid');
   grid.replaceChildren();
   for(const level of levels){
     const i=level.index;
-    if((view==='new'&&i<6)||(view==='cleared'&&!save.cleared[i]))continue;
-    const s=restore(level,save.logs[i]);
-    const current=nextNormal()===i;
+    if((view==='new'&&i<6)||(view==='cleared'&&!progress.cleared[i]))continue;
+    const s=restore(level,progress.logs[i],classic);
+    const current=currentIndex===i;
     const btn=document.createElement('button');
     btn.className='card'+(current?' current':'');
     btn.dataset.index=i;
     btn.setAttribute('aria-label',levelLabel(i)+' '+title(i));
-    const award=save.stars[i]?`<i class="starsRow">${stars(save.stars[i])}</i>`:
+    const award=classic?(progress.cleared[i]?`<i class="clearedMark">${sym('tick')}</i>`:''):save.stars[i]?`<i class="starsRow">${stars(save.stars[i])}</i>`:
       i>=6?`<i class="badge"><b>${t('新增','NEW')}</b></i>`:'';
-    const progress=s.log.length&&!s.outcome?`<em style="width:${100*s.gone.size/level.arrows.length}%"></em>`:'';
-    btn.innerHTML=`<i class="idTag"><b>${String(i+1).padStart(2,'0')}</b></i>${award}<canvas class="thumb"></canvas><span class="tileFoot"><b>${title(i)}</b>${progress}</span>`;
+    const bar=s.log.length&&!s.outcome?`<em style="width:${100*s.gone.size/level.arrows.length}%"></em>`:'';
+    btn.innerHTML=`<i class="idTag"><b>${String(i+1).padStart(2,'0')}</b></i>${award}<canvas class="thumb"></canvas><span class="tileFoot"><b>${title(i)}</b>${bar}</span>`;
     thumbnail(btn.querySelector('canvas'),level);
-    btn.onclick=()=>{unlock();choose(i);sound('tap');};
+    btn.onclick=()=>{unlock();choose(i,classic);sound('tap');};
     grid.append(btn);
   }
   if(!grid.children.length){
@@ -2441,7 +2521,12 @@ function settings(from=page){
   button('how',()=>instructions(()=>settings(from)));
 }
 function instructions(back){
-  const rows=[['yarn',t('点箭头或线身抽出毛线。前方有阻挡时会撞回去，扣一颗心。','Tap an arrow or its thread to pull it free. A blocked arrow costs a heart.')],
+  const classic=page==='gallery'?classicGallery:page==='play'&&game.classic;
+  const rows=classic?[
+    ['levels',t('点箭头或线身，箭头会沿指向飞出棋盘。清空棋盘即可过关。','Tap anywhere on an arrow to send it out in the direction it points. Clear the board to win.')],
+    ['hint',t('被挡住的箭头会弹回。先移走挡路的箭头，或点提示找出路。','Blocked arrows bounce back. Move the one in the way first or tap Hint.')],
+    ['zoom',t('长按预览出路，松开取消。双指缩放，放大后可以拖动。','Hold to preview a path, release to cancel. Pinch to zoom and drag to pan.')]
+  ]:[['yarn',t('点箭头或线身抽出毛线。前方有阻挡时会撞回去，扣一颗心。','Tap an arrow or its thread to pull it free. A blocked arrow costs a heart.')],
     ['heart',t('没有同色盒子的线轴会暂存。七孔全满或三颗心用完就会失败。','Unmatched spools wait for a box. Keep one slot open and one heart left.')],
     ['zoom',t('长按预览出路，松手取消。双指缩放，放大后可以拖动。卡住时点提示。','Hold to preview a path. Release to cancel. Pinch to zoom, drag to pan or tap Hint.')],
     ['star',t('清空图案收集玩偶。剩下几颗心，就得到几颗星。','Clear a level to collect its toy. Each heart left earns a star.')]];
@@ -2452,7 +2537,7 @@ function pause(){
   if(game.outcome)return;
   const i=game.level.index;
   dialog('pause',t('暂停','Paused'),`<h2>${activeDay==null?levelLabel(i):t('每日挑战','Daily')} · ${title(i)}</h2>
-    <p>${game.gone.size} / ${game.level.arrows.length} ${t('已收集','collected')}</p>
+    <p>${game.gone.size} / ${game.level.arrows.length} ${game.classic?t('已移除','cleared'):t('已收集','collected')}</p>
     ${action('resume',t('继续游戏','Resume'))}
     <div class="buttons">${action('restart',t('重玩','Restart'),'orange','restart')}${action('toHome',t('主页','Home'),'cyan','home')}</div>
     ${linkButton('pauseSettings',t('设置与玩法','Settings & help'))}`,()=>openPage('play'));
@@ -2461,6 +2546,15 @@ function pause(){
 function showResult(){
   const won=game.outcome==='win',n=game.level.index,d=activeDay!==null,last=n===levels.length-1;
   endTime=Infinity;
+  if(game.classic){
+    dialog('result',t('过关啦！','Level clear!'),`<i class="victoryTick">${sym('tick')}</i>
+      <h2>${levelLabel(n)} · ${title(n)}</h2>
+      ${action('primary',last?t('选择关卡','Levels'):t('下一关','Next level'))}
+      <div class="buttons">${linkButton('alternate',t('再玩一次','Replay'))}${linkButton('resultBack',t('回到主页','Home'))}</div>`,null,'won');
+    button('primary',()=>last?menu('all',true):choose(n+1,true));
+    button('alternate',replay);button('resultBack',home);
+    return;
+  }
   if(won){
     const complete=!d&&firstWin&&levels.every(l=>save.cleared[l.index]);
     const caption=complete?t('玩偶集齐啦！','All toys found!'):d?t('今日挑战完成','Daily complete!'):firstWin?t('新玩偶解锁','New toy!'):t('过关啦！','Level clear!');
@@ -2490,7 +2584,9 @@ function register(){
   $('hearts').innerHTML=Array.from({length:3},()=>icon('heart')).join('');
   $('shine').innerHTML=[[14,19],[88,14],[29,30],[66,13],[12,43],[85,42],[78,57],[20,55]].map(([x,y],i)=>
     `<i style="left:${x}%;top:${y}%;animation-delay:${-i*.45}s"></i>`).join('');
-  button('settings',()=>settings());button('start',()=>choose(nextNormal()));button('levels',()=>menu());
+  button('settings',()=>settings());button('start',()=>choose(nextLevel()));button('levels',()=>menu());
+  button('classic',()=>choose(nextLevel(true),true));
+  button('classicLevels',()=>menu('all',true));
   button('collection',collection);button('daily',daily);button('score',collection);
   button('help',()=>instructions(()=>openPage('gallery')));button('back',home);button('closeCollection',home);
   button('playHome',home);button('pause',pause);button('undo',undo);button('hint',showHint);button('zoom',magnify);
@@ -2584,7 +2680,7 @@ function registerInput(){
       return;
     }
     if(mode==='play'&&!game.outcome){
-      const fn={h:showHint,r:replay,z:magnify,u:undo,m:menu,s:()=>{save.muted=!save.muted;silence();store();unlock();}}[key];
+      const fn={h:showHint,r:replay,z:magnify,u:undo,m:()=>menu('all',game.classic),s:()=>{save.muted=!save.muted;silence();store();unlock();}}[key];
       if(fn){unlock();fn();}
     }
   });
@@ -2665,7 +2761,7 @@ function textState(){
     return {id:a.id,color:a.color,x:Math.round(x),y:Math.round(y),dir:[a.dx,a.dy],
       blockedBy:obstruction(game,a)?.id??null,red:game.red.has(a.id)};
   });
-  return JSON.stringify({mode,page,daily:activeDay,language:save.lang,stars:tally(),music:save.music,bold:!!save.bold,reduced,level:game.level.index+1,title:game.level.name,lives:game.lives,
+  return JSON.stringify({mode,page,classic:page==='gallery'?classicGallery:page==='play'&&game.classic,daily:activeDay,language:save.lang,stars:tally(),music:save.music,bold:!!save.bold,reduced,level:game.level.index+1,title:game.level.name,lives:game.lives,
     total:game.level.arrows.length,remaining:arrows.length,outcome:game.outcome,turns:game.log.length,
     stage:{width:720,height:H,coordinates:'canvas top-left, x right, y down; arrows at head centers'},
     zoom:camera.z,pan:[camera.x,camera.y],preview:pointer?.preview?pointer.arrow:null,highlight:hint?.id??null,muted:!!save.muted,
